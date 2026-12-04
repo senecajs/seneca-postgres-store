@@ -82,6 +82,10 @@ npm test
 npm run services:down
 ```
 
+The tests run on the Node.js test runner (`node --test`) with
+`node:assert/strict`; `.nvmrc` selects Node.js 24. `npm test` fails
+below 60% line coverage. `npm run test-some --pattern='use eq'` runs the
+tests whose names match, and `npm run coverage` writes `test/lcov.info`.
 See [Run the tests locally](docs/how-to/run-the-tests-locally.md) for
 the `SENECA_TEST_PG_*` variables and testing with an unreleased
 Seneca build. CI workflow changes are kept in `.patches/` (apply with

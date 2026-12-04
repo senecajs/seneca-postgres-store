@@ -53,9 +53,9 @@
     "lib"
   ],
   "scripts": {
-    "test": "lab test -r console -v -l -t 60",
-    "test-some": "lab test -r console -v -l -g ",
-    "coverage": "lab -v -l -P test -t 0 -r html > docs/coverage.html",
+    "test": "node --test --test-timeout=11111 --experimental-test-coverage --test-coverage-include=postgresql-store.js --test-coverage-include=\"lib/*.js\" --test-coverage-lines=60 \"test/*.test.js\"",
+    "test-some": "node --test --test-timeout=11111 --test-name-pattern=\"$npm_config_pattern\" \"test/*.test.js\"",
+    "coverage": "node --test --test-timeout=11111 --experimental-test-coverage --test-coverage-include=postgresql-store.js --test-coverage-include=\"lib/*.js\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=test/lcov.info \"test/*.test.js\"",
     "services:up": "docker compose up -d --wait",
     "services:down": "docker compose down -v",
     "annotate": "docco lib/postgresql-store.js -o docs/annotated",
@@ -73,8 +73,6 @@
     "@seneca/entity": "^29.0.0"
   },
   "devDependencies": {
-    "@hapi/code": "^9.0.3",
-    "@hapi/lab": "^26.0.1",
     "@seneca/entity": "^29.0.0",
     "@seneca/store-test": "^7.0.0",
     "async": "^3.2.6",
