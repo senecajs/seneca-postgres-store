@@ -1,8 +1,7 @@
+const Assert = require('node:assert/strict')
+const NodeTest = require('node:test')
 const Seneca = require('seneca')
-const Lab = require('@hapi/lab')
-const lab = (exports.lab = Lab.script())
-const { before, beforeEach, afterEach, describe, it } = lab
-const { expect } = require('@hapi/code')
+const { before, beforeEach, afterEach, describe, it } = NodeTest
 
 const PgStore = require('..')
 const DbConfig = require('./support/db/config')
@@ -29,35 +28,35 @@ describe('seneca postgres plugin', () => {
       Shared.basictest({
         seneca: si,
         senecaMerge: makeSenecaForTest({ postgres_opts: { merge: false } }),
-        script: lab
+        script: NodeTest
       })
     })
 
     describe('sort tests', () => {
       Shared.sorttest({
         seneca: si,
-        script: lab
+        script: NodeTest
       })
     })
 
     describe('limit tests', () => {
       Shared.limitstest({
         seneca: si,
-        script: lab
+        script: NodeTest
       })
     })
 
     describe('sql tests', () => {
       Shared.sqltest({
         seneca: si,
-        script: lab
+        script: NodeTest
       })
     })
 
     describe('upsert tests', () => {
       Shared.upserttest({
         seneca: si,
-        script: lab
+        script: NodeTest
       })
     })
   })
@@ -99,8 +98,8 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(foo1.id).to.exist()
-          expect(foo1.id).to.startWith(idPrefix)
+          Assert.ok(foo1.id != null)
+          Assert.ok(foo1.id.startsWith(idPrefix))
         } catch (err) {
           return reject(err)
         }
@@ -111,10 +110,10 @@ describe('seneca postgres plugin', () => {
           }
 
           try {
-            expect(foo2).to.exist()
-            expect(foo2.id).to.equal(foo1.id)
-            expect(foo2.p1).to.equal('v1')
-            expect(foo2.p2).to.equal('v2')
+            Assert.ok(foo2 != null)
+            Assert.equal(foo2.id, foo1.id)
+            Assert.equal(foo2.p1, 'v1')
+            Assert.equal(foo2.p2, 'v2')
           } catch (err) {
             return reject(err)
           }
@@ -135,13 +134,13 @@ describe('seneca postgres plugin', () => {
         const res = sortBy(out, x => x.p1)
 
         try {
-          expect(2).to.equal(res.length)
-          expect(res[0].p1).to.equal('v1')
-          expect(res[0].p2).to.not.exist()
-          expect(res[0].p3).to.not.exist()
-          expect(res[1].p1).to.equal('v2')
-          expect(res[1].p2).to.not.exist()
-          expect(res[1].p3).to.not.exist()
+          Assert.equal(res.length, 2)
+          Assert.equal(res[0].p1, 'v1')
+          Assert.ok(res[0].p2 == null)
+          Assert.ok(res[0].p3 == null)
+          Assert.equal(res[1].p1, 'v2')
+          Assert.ok(res[1].p2 == null)
+          Assert.ok(res[1].p3 == null)
         } catch (err) {
           return reject(err)
         }
@@ -163,7 +162,9 @@ describe('seneca postgres plugin', () => {
     }
   })()
 
-  describe('transaction', { skip: !entityHasTransactions }, function () {
+  // node:test does not run the body of a skipped suite, so only the test
+  // is skipped, which keeps it in the report as lab did.
+  describe('transaction', function () {
     if (!entityHasTransactions) {
       return it('requires seneca-entity 21.0.x', { skip: true }, () => {})
     }
@@ -191,14 +192,14 @@ describe('seneca postgres plugin', () => {
 
       // The handle also has an id, and a rollback result also has
       // rollback: true, so compare the nested objects partially.
-      expect(tx0.handle).include({ name: 'postgres' })
-      expect(tx0.result).include({ done: true })
+      Assert.partialDeepStrictEqual(tx0.handle, { name: 'postgres' })
+      Assert.partialDeepStrictEqual(tx0.result, { done: true })
       // console.log(tx0)
       // console.dir(tx0.trace)
 
       let foos = await si.entity('foo').list$()
-      expect(foos.length).equal(1)
-      expect(foos[0].p1).equal('t1')
+      Assert.equal(foos.length, 1)
+      Assert.equal(foos[0].p1, 't1')
     })
 
     
@@ -211,13 +212,13 @@ describe('seneca postgres plugin', () => {
 
       // The handle also has an id, and a rollback result also has
       // rollback: true, so compare the nested objects partially.
-      expect(tx0.handle).include({ name: 'postgres' })
-      expect(tx0.result).include({ done: false })
+      Assert.partialDeepStrictEqual(tx0.handle, { name: 'postgres' })
+      Assert.partialDeepStrictEqual(tx0.result, { done: false })
       // console.log(tx0)
       // console.dir(tx0.trace)
 
       let foos = await si.entity('foo').list$()
-      expect(foos.length).equal(0)
+      Assert.equal(foos.length, 0)
     })
 
 
@@ -235,7 +236,7 @@ describe('seneca postgres plugin', () => {
       
       try {
         await s0.post('foo:red')
-        expect(false).toEqual(true)
+        Assert.fail('the action should fail')
       }
       catch(err) {
         // console.log(err.message)
@@ -243,11 +244,11 @@ describe('seneca postgres plugin', () => {
         // Data NOT saved as rolled back
         let foos = await s0.entity('foo').list$()
         // console.log('FOOS', foos)
-        expect(foos.length).equal(0)
+        Assert.equal(foos.length, 0)
       
         let t0 = s0.entity.state()
         // console.log(t0.transaction.trace)
-        expect(t0.transaction.trace.length).equal(1)
+        Assert.equal(t0.transaction.trace.length, 1)
       }
     })
 
@@ -314,9 +315,9 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(2).to.equal(lst.length)
-          expect('apple').to.equal(lst[0].label)
-          expect('cherry').to.equal(lst[1].label)
+          Assert.equal(lst.length, 2)
+          Assert.equal(lst[0].label, 'apple')
+          Assert.equal(lst[1].label, 'cherry')
         } catch (err) {
           return reject(err)
         }
@@ -334,9 +335,9 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(2).to.equal(lst.length)
-          expect('apple').to.equal(lst[0].label)
-          expect('cherry').to.equal(lst[1].label)
+          Assert.equal(lst.length, 2)
+          Assert.equal(lst[0].label, 'apple')
+          Assert.equal(lst[1].label, 'cherry')
         } catch (err) {
           return reject(err)
         }
@@ -354,8 +355,8 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(1).to.equal(lst.length)
-          expect('pear').to.equal(lst[0].label)
+          Assert.equal(lst.length, 1)
+          Assert.equal(lst[0].label, 'pear')
         } catch (err) {
           return reject(err)
         }
@@ -373,8 +374,8 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(1).to.equal(lst.length)
-          expect('pear').to.equal(lst[0].label)
+          Assert.equal(lst.length, 1)
+          Assert.equal(lst[0].label, 'pear')
         } catch (err) {
           return reject(err)
         }
@@ -392,9 +393,9 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(2).to.equal(lst.length)
-          expect('pear').to.equal(lst[0].label)
-          expect('cherry').to.equal(lst[1].label)
+          Assert.equal(lst.length, 2)
+          Assert.equal(lst[0].label, 'pear')
+          Assert.equal(lst[1].label, 'cherry')
         } catch (err) {
           return reject(err)
         }
@@ -412,8 +413,8 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(1).to.equal(lst.length)
-          expect('cherry').to.equal(lst[0].label)
+          Assert.equal(lst.length, 1)
+          Assert.equal(lst[0].label, 'cherry')
         } catch (err) {
           return reject(err)
         }
@@ -431,9 +432,9 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(2).to.equal(lst.length)
-          expect('apple').to.equal(lst[0].label)
-          expect('pear').to.equal(lst[1].label)
+          Assert.equal(lst.length, 2)
+          Assert.equal(lst[0].label, 'apple')
+          Assert.equal(lst[1].label, 'pear')
         } catch (err) {
           return reject(err)
         }
@@ -451,8 +452,8 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(1).to.equal(lst.length)
-          expect('apple').to.equal(lst[0].label)
+          Assert.equal(lst.length, 1)
+          Assert.equal(lst[0].label, 'apple')
         } catch (err) {
           return reject(err)
         }
@@ -470,9 +471,9 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(2).to.equal(lst.length)
-          expect('pear').to.equal(lst[0].label)
-          expect('cherry').to.equal(lst[1].label)
+          Assert.equal(lst.length, 2)
+          Assert.equal(lst[0].label, 'pear')
+          Assert.equal(lst[1].label, 'cherry')
         } catch (err) {
           return reject(err)
         }
@@ -490,9 +491,9 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(2).to.equal(lst.length)
-          expect('pear').to.equal(lst[0].label)
-          expect('cherry').to.equal(lst[1].label)
+          Assert.equal(lst.length, 2)
+          Assert.equal(lst[0].label, 'pear')
+          Assert.equal(lst[1].label, 'cherry')
         } catch (err) {
           return reject(err)
         }
@@ -510,8 +511,8 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(1).to.equal(lst.length)
-          expect('pear').to.equal(lst[0].label)
+          Assert.equal(lst.length, 1)
+          Assert.equal(lst[0].label, 'pear')
         } catch (err) {
           return reject(err)
         }
@@ -529,8 +530,8 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(err).to.not.exist()
-          expect(0).to.equal(lst.length)
+          Assert.ifError(err)
+          Assert.equal(lst.length, 0)
         } catch (err) {
           return reject(err)
         }
@@ -548,7 +549,7 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(3).to.equal(lst.length)
+          Assert.equal(lst.length, 3)
         } catch (err) {
           return reject(err)
         }
@@ -566,8 +567,8 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(1).to.equal(lst.length)
-          expect('apple').to.equal(lst[0].label)
+          Assert.equal(lst.length, 1)
+          Assert.equal(lst[0].label, 'apple')
         } catch (err) {
           return reject(err)
         }
@@ -590,8 +591,8 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(1).to.equal(lst.length)
-          expect('pear').to.equal(lst[0].label)
+          Assert.equal(lst.length, 1)
+          Assert.equal(lst[0].label, 'pear')
         } catch (err) {
           return reject(err)
         }
@@ -609,8 +610,8 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(1).to.equal(lst.length)
-          expect('apple').to.equal(lst[0].label)
+          Assert.equal(lst.length, 1)
+          Assert.equal(lst[0].label, 'apple')
         } catch (err) {
           return reject(err)
         }
@@ -628,9 +629,9 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(2).to.equal(lst.length)
-          expect('pear').to.equal(lst[0].label)
-          expect('cherry').to.equal(lst[1].label)
+          Assert.equal(lst.length, 2)
+          Assert.equal(lst[0].label, 'pear')
+          Assert.equal(lst[1].label, 'cherry')
         } catch (err) {
           return reject(err)
         }
@@ -648,8 +649,8 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(1).to.equal(lst.length)
-          expect('cherry').to.equal(lst[0].label)
+          Assert.equal(lst.length, 1)
+          Assert.equal(lst[0].label, 'cherry')
         } catch (err) {
           return reject(err)
         }
@@ -670,9 +671,9 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(2).to.equal(lst.length)
-          expect('pear').to.equal(lst[0].label)
-          expect('cherry').to.equal(lst[1].label)
+          Assert.equal(lst.length, 2)
+          Assert.equal(lst[0].label, 'pear')
+          Assert.equal(lst[1].label, 'cherry')
         } catch (err) {
           return reject(err)
         }
@@ -695,9 +696,9 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(1).to.equal(lst.length)
-          expect('pear').to.equal(lst[0].label)
-          expect(lst[0].price).to.not.exist()
+          Assert.equal(lst.length, 1)
+          Assert.equal(lst[0].label, 'pear')
+          Assert.ok(lst[0].price == null)
         } catch (err) {
           return reject(err)
         }
@@ -721,9 +722,9 @@ describe('seneca postgres plugin', () => {
         }
 
         try {
-          expect(1).to.equal(lst.length)
-          expect('cherry').to.equal(lst[0].label)
-          expect(lst[0].price).to.not.exist()
+          Assert.equal(lst.length, 1)
+          Assert.equal(lst[0].label, 'cherry')
+          Assert.ok(lst[0].price == null)
         } catch (err) {
           return reject(err)
         }
@@ -744,9 +745,9 @@ describe('seneca postgres plugin', () => {
                 }
 
                 try {
-                  expect(ent).to.exist()
-                  expect(typeof ent.id).to.equal('number')
-                  expect(ent.value).to.equal(37)
+                  Assert.ok(ent != null)
+                  Assert.equal(typeof ent.id, 'number')
+                  Assert.equal(ent.value, 37)
                 } catch (err) {
                   return reject(err)
                 }
@@ -757,9 +758,9 @@ describe('seneca postgres plugin', () => {
                   }
 
                   try {
-                    expect(ent).to.exist()
-                    expect(typeof ent.id).to.equal('number')
-                    expect(ent.value).to.equal(37)
+                    Assert.ok(ent != null)
+                    Assert.equal(typeof ent.id, 'number')
+                    Assert.equal(ent.value, 37)
                   } catch (err) {
                     return reject(err)
                   }
@@ -781,9 +782,9 @@ describe('seneca postgres plugin', () => {
                   }
 
                   try {
-                    expect(ent).to.exist()
-                    expect(typeof ent.id).to.equal('number')
-                    expect(ent.value).to.equal(37)
+                    Assert.ok(ent != null)
+                    Assert.equal(typeof ent.id, 'number')
+                    Assert.equal(ent.value, 37)
                   } catch (err) {
                     return reject(err)
                   }
@@ -794,9 +795,9 @@ describe('seneca postgres plugin', () => {
                     }
 
                     try {
-                      expect(ent).to.exist()
-                      expect(typeof ent.id).to.equal('number')
-                      expect(ent.value).to.equal(37)
+                      Assert.ok(ent != null)
+                      Assert.equal(typeof ent.id, 'number')
+                      Assert.equal(ent.value, 37)
                     } catch (err) {
                       return reject(err)
                     }
@@ -837,8 +838,8 @@ describe('seneca postgres plugin', () => {
           }
 
           try {
-            expect(res.length).to.equal(1)
-            expect(res[0].fooBar).to.equal('fooBar')
+            Assert.equal(res.length, 1)
+            Assert.equal(res[0].fooBar, 'fooBar')
           } catch (err) {
             return reject(err)
           }
@@ -856,8 +857,8 @@ describe('seneca postgres plugin', () => {
           }
 
           try {
-            expect(res.length).to.equal(1)
-            expect(res[0].bar_foo).to.equal('bar_foo')
+            Assert.equal(res.length, 1)
+            Assert.equal(res[0].bar_foo, 'bar_foo')
 
             return resolve()
           } catch (err) {
@@ -875,8 +876,8 @@ describe('seneca postgres plugin', () => {
           }
 
           try {
-            expect(res.length).to.equal(1)
-            expect(res[0].bar_foo).to.equal('bar_foo')
+            Assert.equal(res.length, 1)
+            Assert.equal(res[0].bar_foo, 'bar_foo')
           } catch (err) {
             return reject(err)
           }
@@ -915,8 +916,8 @@ describe('seneca postgres plugin', () => {
           }
 
           try {
-            expect(res.length).to.equal(1)
-            expect(res[0].barFoo).to.equal('barFoo')
+            Assert.equal(res.length, 1)
+            Assert.equal(res[0].barFoo, 'barFoo')
           } catch (err) {
             return reject(err)
           }
@@ -934,8 +935,8 @@ describe('seneca postgres plugin', () => {
           }
 
           try {
-            expect(res.length).to.equal(1)
-            expect(res[0].barFoo).to.equal('barFoo')
+            Assert.equal(res.length, 1)
+            Assert.equal(res[0].barFoo, 'barFoo')
           } catch (err) {
             return reject(err)
           }

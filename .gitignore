@@ -16,5 +16,6 @@ npm-debug.log
 .settings/
 .vscode/
 docs/coverage.html
+test/lcov.info
 docs/annotated
 package-lock.json
